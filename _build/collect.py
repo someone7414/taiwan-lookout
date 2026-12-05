@@ -9,7 +9,7 @@ Writes into the data directory (the orphan `data` branch):
   state.json     bookkeeping
 Every source is optional: if one fails, the previous data is kept.
 """
-import json, os, sys, time, math, asyncio, datetime as dt, urllib.request, gzip
+import json, os, sys, time, math, datetime as dt, urllib.request, gzip
 
 DATA = sys.argv[1] if len(sys.argv) > 1 else "data"
 UA = "Mozilla/5.0 (compatible; lookout-collector; +https://github.com/someone7414/taiwan-lookout)"
@@ -88,61 +88,25 @@ def planes_opensky():
     return out
 
 
-# ---------------------------------------------------------------- ships (aisstream.io, needs AISSTREAM_KEY)
-async def _ais(key, seconds):
-    import websockets
-    pos, static = {}, {}
-    sub = {"APIKey": key, "BoundingBoxes": [[[BBOX[0], BBOX[1]], [BBOX[2], BBOX[3]]]],
-           "FilterMessageTypes": ["PositionReport", "StandardClassBPositionReport", "ShipStaticData"]}
-    end = time.time() + seconds
-    async with websockets.connect("wss://stream.aisstream.io/v0/stream", open_timeout=20) as ws:
-        await ws.send(json.dumps(sub))
-        while time.time() < end:
-            try:
-                msg = await asyncio.wait_for(ws.recv(), timeout=max(1, end - time.time()))
-            except asyncio.TimeoutError:
-                break
-            m = json.loads(msg)
-            meta = m.get("MetaData", {})
-            mmsi = str(meta.get("MMSI") or "")
-            if not mmsi:
-                continue
-            t = m.get("MessageType")
-            body = m.get("Message", {}).get(t, {})
-            if t == "ShipStaticData":
-                static[mmsi] = [(body.get("Name") or "").strip(), body.get("Type") or 0, (body.get("Destination") or "").strip()]
-            else:
-                lat, lon = body.get("Latitude"), body.get("Longitude")
-                if lat is None or lon is None or abs(lat) > 90:
-                    continue
-                hdg = body.get("TrueHeading")
-                pos[mmsi] = [round(lat, 4), round(lon, 4), body.get("Sog"), body.get("Cog"),
-                             None if hdg in (None, 511) else hdg, (meta.get("ShipName") or "").strip()]
-    return pos, static
-
-
+# ---------------------------------------------------------------- ships (Open Waters AIS, no key)
 def ships(prev, now):
-    key = os.environ.get("AISSTREAM_KEY", "").strip()
-    if not key:
-        return None, 0
-    pos, static = asyncio.run(_ais(key, int(os.environ.get("AIS_SECONDS", "50"))))
-    old = {s[0]: s for s in prev}
-    out = {}
-    # keep ships seen in the last 40 minutes
-    for mmsi, s in old.items():
-        if now - (s[9] or 0) < 40 * 60:
-            out[mmsi] = s
-    for mmsi, p in pos.items():
-        base = old.get(mmsi) or [mmsi, "", 0, 0, None, None, None, 0, "", 0]
-        name = p[5] or base[1]
-        st = static.get(mmsi)
-        out[mmsi] = [mmsi, (st[0] if st and st[0] else name), p[0], p[1], p[2], p[3], p[4],
-                     st[1] if st else base[7], st[2] if st else base[8], now]
-    for mmsi, st in static.items():
-        if mmsi in out:
-            out[mmsi][1] = st[0] or out[mmsi][1]
-            out[mmsi][7], out[mmsi][8] = st[1], st[2]
-    return list(out.values()), len(pos)
+    la0, lo0, la1, lo1 = BBOX
+    j = get_json(f"https://ais.openwaters.io/v1/vessels?bbox={la0},{lo0},{la1},{lo1}&max_age=3600&kind=vessel")
+    out = []
+    for f in j.get("features", []):
+        p = f.get("properties") or {}
+        c = (f.get("geometry") or {}).get("coordinates") or []
+        if len(c) < 2 or c[1] is None:
+            continue
+        try:
+            seen = int(dt.datetime.fromisoformat((p.get("seen") or "").replace("Z", "+00:00")).timestamp())
+        except Exception:
+            seen = now
+        hdg = p.get("heading")
+        out.append([str(p.get("mmsi") or f.get("id")), (p.get("name") or "").strip(), round(c[1], 4), round(c[0], 4),
+                    p.get("sog"), p.get("cog"), None if hdg in (None, 511) else hdg, p.get("type") or 0,
+                    (p.get("destination") or "").strip(), seen])
+    return out, len(out)
 
 
 # ---------------------------------------------------------------- FIDS
@@ -259,7 +223,7 @@ def main():
     frames = [f for f in hist.get("frames", []) if now - f["t"] < HIST_HOURS * 3600 and f["t"] < now - 60]
     frames.append({"t": now,
                    "p": [[p[0], p[1], round(p[2], 3), round(p[3], 3), p[4], p[6], p[5]] for p in plist],
-                   "s": [[s[0], round(s[2], 3), round(s[3], 3), s[5]] for s in sh]})
+                   "s": [[s[0], round(s[2], 3), round(s[3], 3), s[5]] for s in sh if (s[4] or 0) >= 1]})
     save("history.json", {"frames": frames})
 
     try:

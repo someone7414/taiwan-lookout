@@ -383,7 +383,7 @@ def build_home(live):
       <input id="q" type="search" placeholder="航班、航空公司、機型、船名" data-ph-en="Flight, airline, aircraft, ship" autocomplete="off"></label>
     <div id="detail" class="detail" hidden></div>
     <ul class="list" id="list"></ul>
-    <p class="empty" id="ships-empty" hidden>{T('船舶資料尚未開通。海峽的船位來自 AIS 訊號，需要設定 aisstream.io 的免費金鑰後才會出現。', 'Ship positions are not switched on yet. They come from AIS signals and need a free aisstream.io key before they appear.')}</p>
+    <p class="empty" id="ships-empty" hidden>{T('這段時間沒有收到海峽裡的船舶位置。', 'No ship positions were received for this moment.')}</p>
     <nav class="sheet-links" aria-label="More">{''.join(f'<a href="{B}/{p}">{T(zh, en)}</a>' for p, zh, en in NAV[1:])}</nav>
   </div>
 </aside>
@@ -629,7 +629,7 @@ def build_about(nd, days):
       'Aircraft broadcast their position, altitude and speed over ADS-B. Volunteers run receivers and share what they hear with <a href="https://adsb.lol/">ADSB.lol</a> and the <a href="https://opensky-network.org/">OpenSky Network</a>. Lookout asks both for the area around Taiwan every ten minutes and merges the two. Areas without receiver coverage, and military aircraft that do not broadcast, will not show up.')}</p>
 <p>{T('因為資料每十分鐘才更新一次，地圖會用最後一次的速度與航向推算飛機現在的位置，最多推算四分鐘，之後停在原地等下一筆資料。', 'Because the data refreshes every ten minutes, the map moves each plane forward along its last known speed and heading for up to four minutes, then holds it until the next update.')}</p>
 <h2>{T('船舶位置', 'Ship positions')}</h2>
-<p>{T('船舶用 AIS 廣播位置。台灣海峽的船位來自 <a href="https://aisstream.io/">aisstream.io</a> 的免費串流，需要網站設定金鑰後才會出現。', 'Ships broadcast their position over AIS. Strait positions come from the free <a href="https://aisstream.io/">aisstream.io</a> stream and appear once the site has a key configured.')}</p>
+<p>{T('船舶用 AIS 廣播位置。台灣海峽的船位來自 <a href="https://openwaters.io/ais/">Open Waters AIS</a>，資料多半由 <a href="https://www.aishub.net">AISHub</a> 的志願接收站提供，每十分鐘抓一次最近一小時有回報的船。回放只保留航行中的船（航速 1 節以上）。沿岸接收站聽不到的海域會是空的。', 'Ships broadcast their position over AIS. Strait positions come from <a href="https://openwaters.io/ais/">Open Waters AIS</a>, mostly relayed from volunteer receivers on <a href="https://www.aishub.net">AISHub</a>. Every ten minutes Lookout fetches ships heard in the past hour. The replay keeps only ships under way (1 knot or more). Waters out of reach of coastal receivers stay empty.')}</p>
 <h2>{T('航班與準點率', 'Flights and punctuality')}</h2>
 <p>{T(f'航班表定與實際時刻來自交通部 <a href="https://tdx.transportdata.tw/">TDX 運輸資料流通服務</a> 的機場航班動態（FIDS），每 30 分鐘抓一次，保存 70 天。統計頁面使用最近 {nd} 天的資料（目前已累積 {len(days)} 天）。',
       f'Scheduled and actual times come from the airport flight information (FIDS) feed of the MOTC <a href="https://tdx.transportdata.tw/">TDX open data service</a>, fetched every 30 minutes and kept for 70 days. Stats pages use the latest {nd} days (currently {len(days)} days collected).')}</p>

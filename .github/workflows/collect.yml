@@ -22,11 +22,7 @@ jobs:
           REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
         run: |
           git clone --quiet --depth 1 --branch data "$REMOTE" data || { mkdir data && git -C data init -q -b data && git -C data remote add origin "$REMOTE"; }
-      - name: Install websocket client
-        run: pip install --quiet websockets==13.1
       - name: Collect
-        env:
-          AISSTREAM_KEY: ${{ secrets.AISSTREAM_KEY }}
         run: python3 src/_build/collect.py data
       - name: Publish data branch as a single commit
         working-directory: data
