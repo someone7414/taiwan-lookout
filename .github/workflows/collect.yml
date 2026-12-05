@@ -1,7 +1,7 @@
 name: Collect live data
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "3-59/10 * * * *"   # minutes 3,13,23... avoids the top-of-hour rush
   workflow_dispatch:
 permissions:
   contents: write
