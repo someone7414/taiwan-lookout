@@ -310,7 +310,7 @@ def hour_chart(fl, label_zh, label_en):
         x = pl + h * bw + 2
         if h % 3 == 0:
             bars.append(f'<text x="{x + (bw-4)/2:.1f}" y="{H_-6}" class="ax" text-anchor="middle">{h:02d}</text>')
-        if v is None:
+        if v is None or n < 5:
             continue
         hh = max(2, (H_ - pt - pb) * v / mx)
         y = H_ - pb - hh
@@ -364,7 +364,7 @@ def build_home(live):
   <div class="sheet-head">
     <div class="counts">
       <div><b id="n-planes">{n_p}</b> {T('架飛機', 'planes')}</div>
-      <div><b id="n-ships">–</b> {T('艘船', 'ships')}</div>
+      <div><b id="n-ships">0</b> {T('艘船', 'ships')}</div>
     </div>
     <div class="stamp" id="stamp" aria-live="polite">{T('載入中', 'Loading')}</div>
   </div>
@@ -383,10 +383,11 @@ def build_home(live):
     <div id="detail" class="detail" hidden></div>
     <ul class="list" id="list"></ul>
     <p class="empty" id="ships-empty" hidden>{T('船舶資料尚未開通。海峽的船位來自 AIS 訊號，需要設定 aisstream.io 的免費金鑰後才會出現。', 'Ship positions are not switched on yet. They come from AIS signals and need a free aisstream.io key before they appear.')}</p>
+    <nav class="sheet-links" aria-label="More">{''.join(f'<a href="{B}/{p}">{T(zh, en)}</a>' for p, zh, en in NAV[1:])}</nav>
   </div>
 </aside>
 <div class="legend" aria-hidden="true">
-  <span><i class="lg-plane"></i>{T('飛機', 'Plane')}</span><span><i class="lg-low"></i>{T('低於 3,000 公尺', 'Below 10,000 ft')}</span><span><i class="lg-ship"></i>{T('船舶', 'Ship')}</span>
+  <span><i class="lg-plane"></i>{T('飛機', 'Plane')}</span><span><i class="lg-low"></i>{T('3,000 公尺以下', 'Under 10,000 ft')}</span><span><i class="lg-ship"></i>{T('船舶', 'Ship')}</span>
 </div>
 <noscript><p class="wrap">這個地圖需要 JavaScript。This map needs JavaScript.</p></noscript>
 """
@@ -676,7 +677,11 @@ def main():
     shutil.copytree(os.path.join(ROOT, "assets"), os.path.join(OUT, "assets"))
     shutil.copy(os.path.join(ROOT, "google933cf6cf880a19ad.html"), OUT)
     rows, days = load_flights()
-    nd = max(1, len([d for d in days if d <= TODAY]))
+    past = [d for d in days if d < TODAY]
+    if past:  # stats use complete days only; today's live board is client-side
+        rows = [r for r in rows if r["date"] < TODAY]
+        days = past
+    nd = max(1, len(days))
     live = load("live.json", {"planes": []})
     # names lookup for the live map (ICAO prefix -> airline, IATA flight -> route)
     names = {"al": {}, "ap": {}}

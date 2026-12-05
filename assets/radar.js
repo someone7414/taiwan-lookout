@@ -5,7 +5,7 @@
 (() => {
   const LK = window.LK, $ = (s) => document.querySelector(s);
   const lang = () => document.documentElement.dataset.lang || "zh";
-  const COLORS = { plane: "#ffc24b", low: "#fff0c7", ground: "#737e9a", ship: "#4dd3c3", sel: "#ffffff" };
+  const COLORS = { plane: "#ffc24b", low: "#ff9466", ground: "#737e9a", ship: "#4dd3c3", sel: "#ffffff" };
   const EXTRAP = 240;       // seconds we may extrapolate past the newest snapshot
   const REPLAY_SPEED = 480; // replay: 8 minutes of sky per second
   let names = { al: {}, ap: {}, rt: [], als: [] }, icao2iata = {}, routeSet = new Set(), airlineSet = new Set();
@@ -326,7 +326,7 @@
       ? L(`顯示 ${when} 的位置<br>約 ${ago} 分鐘前`, `Positions at ${when}<br>about ${ago} min ago`)
       : L(`回放 ${when}`, `Replay ${when}`) + "<br>" + new Date(t * 1000).toLocaleDateString(lang() === "en" ? "en-GB" : "zh-TW", { month: "short", day: "numeric", timeZone: "Asia/Taipei" });
     $("#n-planes").textContent = cur.planes.length;
-    $("#n-ships").textContent = cur.ships.length || (live && live.ships && live.ships.length) || "–";
+    $("#n-ships").textContent = cur.ships.length;
   }
   const altTxt = (a) => {
     if (a == null) return "–";
