@@ -24,7 +24,8 @@ B = CONFIG["base"]
 TW = dt.timezone(dt.timedelta(hours=8))
 NOW = dt.datetime.now(TW)
 TODAY = NOW.strftime("%Y-%m-%d")
-V = NOW.strftime("%Y%m%d%H")
+import hashlib
+V = hashlib.sha1(b"".join(open(os.path.join(ROOT, "assets", f), "rb").read() for f in sorted(os.listdir(os.path.join(ROOT, "assets"))) if f.endswith((".js", ".css")))).hexdigest()[:10]
 TW_AIRPORTS = ["TPE", "TSA", "KHH", "RMQ", "TNN", "CYI", "HUN", "TTT", "MZG", "KNH", "LZN", "MFK", "GNI", "KYD", "CMJ", "WOT"]
 
 # Short, human names for carriers whose official names are company registrations.
